@@ -141,6 +141,4 @@ Substitua pelos seus valores e inclua no README ao enviar o teste.
 - **n8n** usa o mesmo PostgreSQL do Auth Service; credencial Postgres configurada manualmente no n8n após importar os fluxos.
 - **Traefik** roteia por host (`auth.localhost`, `n8n.localhost`) para desenvolvimento local.
 
----
 
-**Boa sorte.**
