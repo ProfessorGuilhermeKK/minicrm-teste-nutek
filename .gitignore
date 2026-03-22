@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Build / dist
+dist/
+build/
+.next/
+
+# Env (nunca commitar secrets)
+.env
+.dev.vars
+!.env.example
+!.dev.vars.example
+
+# Logs e cache
+*.log
+.npm
+.eslintcache
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+*.local
+
+# Prisma — manter migration_lock.toml e migrations versionados no Git

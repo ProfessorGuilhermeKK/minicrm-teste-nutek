@@ -1,0 +1,92 @@
+{
+  "name": "MiniCRM - Listar Contatos",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "contacts",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-list",
+      "name": "Webhook GET",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "list-contacts"
+    },
+    {
+      "parameters": {
+        "jsCode": "const headers = $input.first().json.headers || {};\nconst userId = headers['x-user-id']?.[0] || headers['x-user-id'];\nif (!userId) throw new Error('x-user-id obrigatório');\nreturn [{ json: { userId } }];"
+      },
+      "id": "get-user-id",
+      "name": "Extrair userId",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [340, 300]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "=SELECT id, name, email, phone, \"userId\", \"createdAt\", \"updatedAt\" FROM \"Contact\" WHERE \"userId\" = '{{ $json.userId }}'",
+        "options": {}
+      },
+      "id": "postgres-query",
+      "name": "Postgres Query",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [560, 300],
+      "credentials": { "postgres": { "id": "postgres-minicrm", "name": "Postgres minicrm" } }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst arr = items.map(i => i.json);\nreturn [{ json: arr }];"
+      },
+      "id": "to-array",
+      "name": "Para array",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respond-200",
+      "name": "Responder 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [900, 300]
+    }
+  ],
+  "connections": {
+    "Webhook GET": {
+      "main": [
+        [{ "node": "Extrair userId", "type": "main", "index": 0 }]
+      ]
+    },
+    "Extrair userId": {
+      "main": [
+        [{ "node": "Postgres Query", "type": "main", "index": 0 }]
+      ]
+    },
+    "Postgres Query": {
+      "main": [
+        [{ "node": "Para array", "type": "main", "index": 0 }]
+      ]
+    },
+    "Para array": {
+      "main": [
+        [{ "node": "Responder 200", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": { "executionOrder": "v1" },
+  "staticData": null,
+  "meta": { "templateCredsSetupCompleted": false }
+}

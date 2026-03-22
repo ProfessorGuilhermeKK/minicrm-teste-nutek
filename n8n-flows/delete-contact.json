@@ -1,0 +1,131 @@
+{
+  "name": "MiniCRM - Deletar Contato",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "DELETE",
+        "path": "contacts/:id",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-delete",
+      "name": "Webhook DELETE",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "delete-contact"
+    },
+    {
+      "parameters": {
+        "jsCode": "const req = $input.first().json;\nconst headers = req.headers || {};\nconst userId = headers['x-user-id']?.[0] || headers['x-user-id'];\nconst contactId = req.params?.id || req.pathParameters?.id;\nif (!userId) throw new Error('x-user-id obrigatório');\nif (!contactId) throw new Error('id do contato obrigatório');\nreturn [{ json: { userId, contactId } }];"
+      },
+      "id": "parse-params",
+      "name": "Extrair params",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "=SELECT id FROM \"Contact\" WHERE id = '{{ $json.contactId }}' AND \"userId\" = '{{ $json.userId }}'",
+        "options": {}
+      },
+      "id": "postgres-check",
+      "name": "Verificar dono",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [640, 300],
+      "credentials": { "postgres": { "id": "postgres-minicrm", "name": "Postgres minicrm" } }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "id": "has-row",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "exists" }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-owns",
+      "name": "Pertence ao usuário?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [840, 300]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "=DELETE FROM \"Contact\" WHERE id = '{{ $('Extrair params').item.json.contactId }}' AND \"userId\" = '{{ $('Extrair params').item.json.userId }}'",
+        "options": {}
+      },
+      "id": "postgres-delete",
+      "name": "Deletar",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [1040, 200],
+      "credentials": { "postgres": { "id": "postgres-minicrm", "name": "Postgres minicrm" } }
+    },
+    {
+      "parameters": {
+        "respondWith": "noData",
+        "options": { "responseCode": 204 }
+      },
+      "id": "respond-204",
+      "name": "Responder 204",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1240, 200]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"error\": \"Contato não encontrado\" }",
+        "options": { "responseCode": 404 }
+      },
+      "id": "respond-404",
+      "name": "Responder 404",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1040, 400]
+    }
+  ],
+  "connections": {
+    "Webhook DELETE": {
+      "main": [
+        [{ "node": "Extrair params", "type": "main", "index": 0 }]
+      ]
+    },
+    "Extrair params": {
+      "main": [
+        [{ "node": "Verificar dono", "type": "main", "index": 0 }]
+      ]
+    },
+    "Verificar dono": {
+      "main": [
+        [{ "node": "Pertence ao usuário?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Pertence ao usuário?": {
+      "main": [
+        [{ "node": "Deletar", "type": "main", "index": 0 }],
+        [{ "node": "Responder 404", "type": "main", "index": 0 }]
+      ]
+    },
+    "Deletar": {
+      "main": [
+        [{ "node": "Responder 204", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": { "executionOrder": "v1" },
+  "staticData": null,
+  "meta": { "templateCredsSetupCompleted": false }
+}

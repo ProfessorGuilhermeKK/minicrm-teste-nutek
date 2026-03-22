@@ -1,0 +1,6 @@
+# Copie para .dev.vars e preencha para desenvolvimento local (wrangler dev).
+# Não commite .dev.vars (já está no .gitignore).
+
+AUTH_SERVICE_URL=http://auth.localhost
+N8N_BASE_URL=http://n8n.localhost
+JWT_SECRET=your-super-secret-jwt-key-change-in-production
